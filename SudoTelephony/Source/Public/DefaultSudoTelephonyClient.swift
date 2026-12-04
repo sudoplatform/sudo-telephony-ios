@@ -148,6 +148,11 @@ public final class DefaultSudoTelephonyClient: SudoTelephonyClient {
             phoneNumberRepository: phoneNumberRepository
         )
         let subscriptionRepository = DefaultSubscriptionRepository(sudoApiClient: sudoApiClient)
+        let blockedPhoneNumberRepository = DefaultBlockedPhoneNumberRepository(sudoApiClient: sudoApiClient)
+        let blockedPhoneNumberSealer = DefaultBlockedPhoneNumberSealer(
+            deviceKeyManager: deviceKeyManager,
+            sealingAlgorithm: config.symmetricSealingAlgorithm
+        )
         self.deviceKeyManager = deviceKeyManager
         subject = { [weak userClient] in try await userClient?.getSubject() }
         signInGuard = SignInGuard(userClient: userClient)
@@ -157,6 +162,8 @@ public final class DefaultSudoTelephonyClient: SudoTelephonyClient {
             phoneNumberRepository: phoneNumberRepository,
             phoneMessageRepository: phoneMessageRepository,
             subscriptionRepository: subscriptionRepository,
+            blockedPhoneNumberRepository: blockedPhoneNumberRepository,
+            blockedPhoneNumberSealer: blockedPhoneNumberSealer,
             deviceKeyManager: deviceKeyManager,
             enforceSingletonKeyPair: config.enforceSingletonKeyPair
         )
@@ -255,6 +262,25 @@ public final class DefaultSudoTelephonyClient: SudoTelephonyClient {
     public func updatePhoneMessages(withInput input: UpdatePhoneMessagesInput) async throws -> PhoneMessageBatchResult {
         try await ensureSignedIn()
         return try await useCaseFactory.generateUpdatePhoneMessagesUseCase().execute(input)
+    }
+
+    // MARK: - Blocked Phone Numbers
+
+    public func blockPhoneNumbers(withInput input: BlockPhoneNumbersInput) async throws -> BlockedPhoneNumberBatchResult {
+        try await ensureSignedIn()
+        return try await useCaseFactory.generateBlockPhoneNumbersUseCase().execute(input)
+    }
+
+    public func unblockPhoneNumbers(withInput input: UnblockPhoneNumbersInput) async throws -> BlockedPhoneNumberBatchResult {
+        try await ensureSignedIn()
+        return try await useCaseFactory.generateUnblockPhoneNumbersUseCase().execute(input)
+    }
+
+    public func listBlockedPhoneNumbers(
+        withInput input: ListBlockedPhoneNumbersInput
+    ) async throws -> ListAPIResult<BlockedPhoneNumber, PartialBlockedPhoneNumber> {
+        try await ensureSignedIn()
+        return try await useCaseFactory.generateListBlockedPhoneNumbersUseCase().execute(input)
     }
 
     // MARK: - Subscriptions

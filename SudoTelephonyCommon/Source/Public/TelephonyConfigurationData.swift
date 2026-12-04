@@ -33,6 +33,10 @@ public struct TelephonyConfigurationData: Equatable, Sendable {
 
     /// The most message IDs one `updatePhoneMessages(withInput:)` call may name.
     public let updatePhoneMessagesLimit: Int
+    /// The most numbers one block request carries. `blockPhoneNumbers(withInput:)` splits a larger list into several requests.
+    public let blockPhoneNumbersLimit: Int
+    /// The most IDs one unblock request carries. `unblockPhoneNumbers(withInput:)` splits a larger list into several requests.
+    public let unblockPhoneNumbersLimit: Int
 
     /// Create configuration data.
     public init(
@@ -43,7 +47,9 @@ public struct TelephonyConfigurationData: Equatable, Sendable {
         listDefaultLimit: Int,
         listMaxLimit: Int,
         deletePhoneMessagesLimit: Int,
-        updatePhoneMessagesLimit: Int
+        updatePhoneMessagesLimit: Int,
+        blockPhoneNumbersLimit: Int,
+        unblockPhoneNumbersLimit: Int
     ) {
         self.sudoOwnershipProofRequired = sudoOwnershipProofRequired
         self.phoneNumberSearchDefaultLimit = phoneNumberSearchDefaultLimit
@@ -53,5 +59,7 @@ public struct TelephonyConfigurationData: Equatable, Sendable {
         self.listMaxLimit = listMaxLimit
         self.deletePhoneMessagesLimit = deletePhoneMessagesLimit
         self.updatePhoneMessagesLimit = updatePhoneMessagesLimit
+        self.blockPhoneNumbersLimit = blockPhoneNumbersLimit
+        self.unblockPhoneNumbersLimit = unblockPhoneNumbersLimit
     }
 }

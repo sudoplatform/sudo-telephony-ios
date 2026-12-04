@@ -20,7 +20,9 @@ enum ConfigurationTransformer {
             listDefaultLimit: config.listDefaultLimit,
             listMaxLimit: config.listMaxLimit,
             deletePhoneMessagesLimit: config.deletePhoneMessagesLimit,
-            updatePhoneMessagesLimit: config.updatePhoneMessagesLimit
+            updatePhoneMessagesLimit: config.updatePhoneMessagesLimit,
+            blockPhoneNumbersLimit: config.blockPhoneNumbersLimit,
+            unblockPhoneNumbersLimit: config.unblockPhoneNumbersLimit
         )
     }
 }

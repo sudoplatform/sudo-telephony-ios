@@ -20,6 +20,8 @@ final class UseCaseFactory {
     private let phoneNumberRepository: PhoneNumberRepository
     private let phoneMessageRepository: PhoneMessageRepository
     private let subscriptionRepository: SubscriptionRepository
+    private let blockedPhoneNumberRepository: BlockedPhoneNumberRepository
+    private let blockedPhoneNumberSealer: BlockedPhoneNumberSealer
     private let deviceKeyManager: DeviceKeyManager
     private let enforceSingletonKeyPair: Bool
 
@@ -31,6 +33,8 @@ final class UseCaseFactory {
         phoneNumberRepository: PhoneNumberRepository,
         phoneMessageRepository: PhoneMessageRepository,
         subscriptionRepository: SubscriptionRepository,
+        blockedPhoneNumberRepository: BlockedPhoneNumberRepository,
+        blockedPhoneNumberSealer: BlockedPhoneNumberSealer,
         deviceKeyManager: DeviceKeyManager,
         enforceSingletonKeyPair: Bool
     ) {
@@ -39,6 +43,8 @@ final class UseCaseFactory {
         self.phoneNumberRepository = phoneNumberRepository
         self.phoneMessageRepository = phoneMessageRepository
         self.subscriptionRepository = subscriptionRepository
+        self.blockedPhoneNumberRepository = blockedPhoneNumberRepository
+        self.blockedPhoneNumberSealer = blockedPhoneNumberSealer
         self.deviceKeyManager = deviceKeyManager
         self.enforceSingletonKeyPair = enforceSingletonKeyPair
     }
@@ -107,6 +113,24 @@ final class UseCaseFactory {
 
     func generateUpdatePhoneMessagesUseCase() -> UpdatePhoneMessagesUseCase {
         UpdatePhoneMessagesUseCase(repository: phoneMessageRepository)
+    }
+
+    // MARK: - Blocked Phone Numbers
+
+    func generateBlockPhoneNumbersUseCase() -> BlockPhoneNumbersUseCase {
+        BlockPhoneNumbersUseCase(
+            repository: blockedPhoneNumberRepository,
+            sealer: blockedPhoneNumberSealer,
+            configurationRepository: configurationRepository
+        )
+    }
+
+    func generateUnblockPhoneNumbersUseCase() -> UnblockPhoneNumbersUseCase {
+        UnblockPhoneNumbersUseCase(repository: blockedPhoneNumberRepository, configurationRepository: configurationRepository)
+    }
+
+    func generateListBlockedPhoneNumbersUseCase() -> ListBlockedPhoneNumbersUseCase {
+        ListBlockedPhoneNumbersUseCase(repository: blockedPhoneNumberRepository, sealer: blockedPhoneNumberSealer)
     }
 
     // MARK: - Subscriptions

@@ -103,14 +103,15 @@ public protocol DeviceKeyManager: Sendable {
     /// - Throws: `SudoTelephonyError` if the value cannot be unsealed.
     func unsealString(_ sealed: String, withKeyId keyId: String, algorithm: String) throws -> String
 
-    /// Remove every key this SDK holds in the key store.
+    /// Remove every key this SDK holds in the key store, including the user's symmetric key and the record of its ID.
     ///
     /// Used to tear down local key material when the user resets or signs out.
     ///
     /// - Throws: `SudoTelephonyError` if the removal fails.
     func removeAllKeys() throws
 
-    /// Export the SDK's cryptographic keys to a portable key archive.
+    /// Export the SDK's cryptographic keys to a portable key archive, including the user's symmetric key and the
+    /// record of its ID.
     ///
     /// The archive lets the user move their message-sealing keys to another device
     /// (or restore them after a reinstall), so retained sealed messages stay readable.
@@ -123,12 +124,57 @@ public protocol DeviceKeyManager: Sendable {
 
     /// Import cryptographic keys from a key archive produced by `exportKeys()`.
     ///
-    /// The archive replaces the existing keys. An archive that is invalid, or contains keys outside this key
-    /// manager's namespace or that the key store would otherwise skip, is refused before anything is removed. An
-    /// archive with no keys imports nothing.
+    /// The archive replaces the existing keys, including the user's symmetric key and the record of its ID. An
+    /// archive that is invalid, or contains keys outside this key manager's namespace or that the key store would
+    /// otherwise skip, is refused before anything is removed. An archive with no keys imports nothing.
     ///
     /// - Parameter archiveData: The key archive to import.
     /// - Throws: `SudoTelephonyError.keyArchiveNotImportable` if the archive contains keys that can't be imported;
     ///   another `SudoTelephonyError` if the archive is invalid or saving the keys fails.
     func importKeys(archiveData: Data) throws
+
+    // MARK: - Symmetric key
+
+    /// Get the user's symmetric key, creating it first if this device doesn't have it.
+    ///
+    /// The key's ID is recorded in the key store, so `exportKeys()` and `importKeys(archiveData:)` carry it and
+    /// `removeAllKeys()` clears it. If the recorded key is missing, a new key replaces it, and the replacement is
+    /// logged as an error.
+    ///
+    /// - Returns: Whether the key had to be created, and its ID.
+    /// - Throws: `SudoTelephonyError` if the key can't be read or created.
+    func getOrCreateSymmetricKey() throws -> CreateSingletonKeysIfAbsentResult.KeyResult
+    /// Whether this device holds a symmetric key.
+    ///
+    /// - Parameter keyId: The symmetric key's ID.
+    /// - Returns: `true` if the key is held on this device.
+    /// - Throws: `SudoTelephonyError` if the key store can't be read.
+    func symmetricKeyExists(keyId: String) throws -> Bool
+    /// Seal a string with a symmetric key, using a new random IV.
+    ///
+    /// - Parameters:
+    ///   - plainText: The string to seal.
+    ///   - keyId: The symmetric key's ID.
+    ///   - algorithm: The algorithm to seal with.
+    /// - Returns: The Base64-encoded sealed value: the IV followed by the ciphertext.
+    /// - Throws: `SudoTelephonyError.internalError` if the key isn't on this device or sealing fails.
+    func sealString(
+        _ plainText: String,
+        withSymmetricKeyId keyId: String,
+        algorithm: SymmetricSealingAlgorithm
+    ) throws -> String
+    /// Unseal a value sealed by `sealString(_:withSymmetricKeyId:algorithm:)`.
+    ///
+    /// - Parameters:
+    ///   - sealed: The Base64-encoded sealed value.
+    ///   - keyId: The ID of the symmetric key that sealed the value.
+    ///   - algorithm: The algorithm the value was sealed with.
+    /// - Returns: The unsealed UTF-8 string.
+    /// - Throws: `SudoTelephonyError.unsealingFailed` if the value isn't valid, the key isn't on this device, or the
+    ///   value can't be unsealed with it.
+    func unsealString(
+        _ sealed: String,
+        withSymmetricKeyId keyId: String,
+        algorithm: SymmetricSealingAlgorithm
+    ) throws -> String
 }

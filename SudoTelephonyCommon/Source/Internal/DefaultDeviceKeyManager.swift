@@ -13,7 +13,8 @@ import Synchronization
 /// `SudoKeyManager`-backed implementation of `DeviceKeyManager`.
 ///
 /// Generates RSA key pairs for sealing a phone number's messages and unseals the
-/// service's `RSAEncryptionOAEPAESGCM` envelopes. This is the single place that
+/// service's `RSAEncryptionOAEPAESGCM` envelopes. It also holds the user's symmetric
+/// key, and seals and unseals values with it. This is the single place that
 /// imports `SudoKeyManager`; everything above it depends on the `DeviceKeyManager`
 /// protocol.
 public final class DefaultDeviceKeyManager: DeviceKeyManager, @unchecked Sendable {
@@ -32,6 +33,8 @@ public final class DefaultDeviceKeyManager: DeviceKeyManager, @unchecked Sendabl
         static let keyManagerKeyTag = "com.sudoplatform"
         /// Key store password whose value is the singleton key pair's ID.
         static let singletonKeyIdName = "singleton-key-id"
+        /// Key store password whose value is the ID of the user's current symmetric key.
+        static let symmetricKeyIdName = "telephony-symmetric-key-id"
     }
 
     // MARK: - Properties
@@ -42,6 +45,10 @@ public final class DefaultDeviceKeyManager: DeviceKeyManager, @unchecked Sendabl
     /// Guards every read-modify-write of the singleton key ID's record. The state it
     /// protects lives in the key store, so the mutex holds no value of its own.
     private let singletonLock = Mutex(())
+
+    /// Guards every read-modify-write of the symmetric key ID's record. The state it
+    /// protects lives in the key store, so the mutex holds no value of its own.
+    private let symmetricKeyLock = Mutex(())
 
     // MARK: - Lifecycle
 
@@ -230,18 +237,110 @@ public final class DefaultDeviceKeyManager: DeviceKeyManager, @unchecked Sendabl
         }
         try checkEveryKeyIsImportable(archive.keys)
 
-        // Import replaces the singleton key ID's record along with every key.
+        // Import replaces the singleton key pair's and the symmetric key's ID records along with every key. The
+        // singleton lock is taken first; nothing takes them in the other order.
         try withSingletonLock {
+            try withSymmetricKeyLock {
+                do {
+                    try keyManager.removeAllKeys()
+                    try archive.saveKeys()
+                    try restoreSingletonPublicKey()
+                } catch let error as SudoTelephonyError {
+                    throw error
+                } catch {
+                    throw SudoTelephonyError.internalError("Importing keys failed: \(error)")
+                }
+            }
+        }
+    }
+
+    // MARK: - DeviceKeyManager: symmetric key
+
+    public func getOrCreateSymmetricKey() throws -> CreateSingletonKeysIfAbsentResult.KeyResult {
+        // Serialise get-or-create so concurrent first uses can't each create a key.
+        try withSymmetricKeyLock {
             do {
-                try keyManager.removeAllKeys()
-                try archive.saveKeys()
-                try restoreSingletonPublicKey()
+                let recordedKeyId = try symmetricKeyId()
+                if let recordedKeyId, try keyManager.getSymmetricKey(recordedKeyId) != nil {
+                    return CreateSingletonKeysIfAbsentResult.KeyResult(created: false, keyId: recordedKeyId)
+                }
+                // No symmetric key yet, or the recorded key is missing: start a new one. Generate
+                // before recording the ID so a failed generation never leaves the record naming
+                // a key that doesn't exist.
+                let missingKeyId = recordedKeyId
+                let keyId = UUID().uuidString
+                try keyManager.generateSymmetricKey(keyId)
+                do {
+                    try keyManager.deletePassword(Defaults.symmetricKeyIdName)
+                    try keyManager.addPassword(Data(keyId.utf8), name: Defaults.symmetricKeyIdName)
+                } catch {
+                    try? keyManager.deleteSymmetricKey(keyId)
+                    throw error
+                }
+                if let missingKeyId {
+                    reportReplacedSymmetricKey(missingKeyId: missingKeyId, replacementKeyId: keyId)
+                } else {
+                    logger.info("Created symmetric key \(keyId)")
+                }
+                return CreateSingletonKeysIfAbsentResult.KeyResult(created: true, keyId: keyId)
             } catch let error as SudoTelephonyError {
                 throw error
             } catch {
-                throw SudoTelephonyError.internalError("Importing keys failed: \(error)")
+                throw SudoTelephonyError.internalError("Symmetric key creation failed: \(error)")
             }
         }
+    }
+
+    public func symmetricKeyExists(keyId: String) throws -> Bool {
+        do {
+            return try keyManager.getSymmetricKey(keyId) != nil
+        } catch {
+            throw SudoTelephonyError.internalError("Reading symmetric key \(keyId) failed: \(error)")
+        }
+    }
+
+    public func sealString(
+        _ plainText: String,
+        withSymmetricKeyId keyId: String,
+        algorithm: SymmetricSealingAlgorithm
+    ) throws -> String {
+        do {
+            guard let key = try keyManager.getSymmetricKey(keyId) else {
+                throw SudoTelephonyError.internalError("Symmetric key \(keyId) is not on this device")
+            }
+            // Always a new random IV, so equal values never seal to equal output.
+            let iv = try keyManager.createRandomData(SymmetricSealing.ivSize(for: algorithm))
+            return try SymmetricSealing.seal(Data(plainText.utf8), key: key, iv: iv, algorithm: algorithm)
+                .base64EncodedString()
+        } catch let error as SudoTelephonyError {
+            throw error
+        } catch {
+            throw SudoTelephonyError.internalError("Sealing with symmetric key \(keyId) failed: \(error)")
+        }
+    }
+
+    public func unsealString(
+        _ sealed: String,
+        withSymmetricKeyId keyId: String,
+        algorithm: SymmetricSealingAlgorithm
+    ) throws -> String {
+        guard let payload = Data(base64Encoded: sealed) else {
+            throw SudoTelephonyError.unsealingFailed("Sealed value is not valid base64")
+        }
+        let key: Data?
+        do {
+            key = try keyManager.getSymmetricKey(keyId)
+        } catch {
+            throw SudoTelephonyError.unsealingFailed("\(error)")
+        }
+        guard let key else {
+            throw SudoTelephonyError.unsealingFailed("The key that sealed this value is not held on this device")
+        }
+        let plaintext = try SymmetricSealing.unseal(payload, key: key, algorithm: algorithm)
+        guard let string = String(data: plaintext, encoding: .utf8) else {
+            throw SudoTelephonyError.unsealingFailed("Unsealed value is not valid UTF-8")
+        }
+        return string
     }
 
     // MARK: - Private
@@ -292,6 +391,12 @@ public final class DefaultDeviceKeyManager: DeviceKeyManager, @unchecked Sendabl
         try singletonLock.withLock { _ in try body() }
     }
 
+    /// Runs `body` while holding the symmetric key lock. The body is synchronous, so the
+    /// lock can never be held across a suspension point.
+    private func withSymmetricKeyLock<Result: Sendable>(_ body: () throws -> Result) throws -> Result {
+        try symmetricKeyLock.withLock { _ in try body() }
+    }
+
     /// The singleton key pair, or `nil` if none is recorded or its private key isn't on
     /// this device. Call while holding the singleton lock.
     private func existingSingletonKeyPair() throws -> RegisteredPublicKey? {
@@ -329,6 +434,16 @@ public final class DefaultDeviceKeyManager: DeviceKeyManager, @unchecked Sendabl
         return keyId
     }
 
+    /// The ID recorded for the user's symmetric key, or `nil` if none has been created.
+    private func symmetricKeyId() throws -> String? {
+        guard
+            let data = try keyManager.getPassword(Defaults.symmetricKeyIdName),
+            let keyId = String(data: data, encoding: .utf8),
+            !keyId.isEmpty
+        else { return nil }
+        return keyId
+    }
+
     private func recordSingletonKeyId(_ keyId: String) throws {
         try keyManager.deletePassword(Defaults.singletonKeyIdName)
         try keyManager.addPassword(Data(keyId.utf8), name: Defaults.singletonKeyIdName)
@@ -359,6 +474,22 @@ public final class DefaultDeviceKeyManager: DeviceKeyManager, @unchecked Sendabl
     private func reportReplacedSingletonKeyPair(missingKeyId: String, replacementKeyId: String) {
         let message = "Singleton key pair \(missingKeyId) has no private key on this device; replaced it with \(replacementKeyId). "
             + "Numbers sealed to \(missingKeyId) can't be read here until a key archive containing it is imported."
+        logger.error(message)
+        logger.outputError(
+            SudoTelephonyError.internalError(message),
+            withUserInfo: ["missingKeyId": missingKeyId, "replacementKeyId": replacementKeyId]
+        )
+    }
+
+    /// Reports that the user's symmetric key was missing from this device, so a new key
+    /// replaced it.
+    ///
+    /// Logged as an error and output as one, as for the singleton key pair: values sealed
+    /// with the missing key can no longer be read on this device until a key archive
+    /// containing it is imported.
+    private func reportReplacedSymmetricKey(missingKeyId: String, replacementKeyId: String) {
+        let message = "Symmetric key \(missingKeyId) is not on this device; replaced it with \(replacementKeyId). "
+            + "Values sealed with \(missingKeyId) can't be read here until a key archive containing it is imported."
         logger.error(message)
         logger.outputError(
             SudoTelephonyError.internalError(message),

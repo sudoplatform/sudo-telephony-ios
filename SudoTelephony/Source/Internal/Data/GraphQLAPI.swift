@@ -12,6 +12,172 @@ import SudoApiClient
 
 struct GraphQL {
 
+/// Input for listBlockedPhoneNumbers.
+internal struct ListBlockedPhoneNumbersInput: GraphQLMapConvertible {
+  internal var graphQLMap: GraphQLMap
+
+  internal init(limit: Optional<Int?> = nil, nextToken: Optional<String?> = nil, phoneNumberId: Optional<GraphQLID?> = nil) {
+    graphQLMap = ["limit": limit, "nextToken": nextToken, "phoneNumberId": phoneNumberId]
+  }
+
+  /// Maximum number of items per page.
+  internal var limit: Optional<Int?> {
+    get {
+      return graphQLMap["limit"] as! Optional<Int?>
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "limit")
+    }
+  }
+
+  /// The nextToken returned by the previous page. Omit for the first page.
+  internal var nextToken: Optional<String?> {
+    get {
+      return graphQLMap["nextToken"] as! Optional<String?>
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "nextToken")
+    }
+  }
+
+  /// List only the blocks of this phone number. Omit to list every block of the
+  /// caller, of every scope.
+  internal var phoneNumberId: Optional<GraphQLID?> {
+    get {
+      return graphQLMap["phoneNumberId"] as! Optional<GraphQLID?>
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "phoneNumberId")
+    }
+  }
+}
+
+/// Input for blockPhoneNumbers.
+internal struct BlockPhoneNumbersInput: GraphQLMapConvertible {
+  internal var graphQLMap: GraphQLMap
+
+  internal init(phoneNumberId: Optional<GraphQLID?> = nil, phoneNumbers: [BlockPhoneNumberInput]) {
+    graphQLMap = ["phoneNumberId": phoneNumberId, "phoneNumbers": phoneNumbers]
+  }
+
+  /// One of the caller's PROVISIONING, ACTIVE or SUSPENDED phone numbers, to block
+  /// the numbers for it only. Omit to block them for every phone number of the
+  /// caller, including numbers provisioned later.
+  internal var phoneNumberId: Optional<GraphQLID?> {
+    get {
+      return graphQLMap["phoneNumberId"] as! Optional<GraphQLID?>
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "phoneNumberId")
+    }
+  }
+
+  /// The numbers to block.
+  internal var phoneNumbers: [BlockPhoneNumberInput] {
+    get {
+      return graphQLMap["phoneNumbers"] as! [BlockPhoneNumberInput]
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "phoneNumbers")
+    }
+  }
+}
+
+/// A number to block.
+internal struct BlockPhoneNumberInput: GraphQLMapConvertible {
+  internal var graphQLMap: GraphQLMap
+
+  internal init(phoneNumber: String, sealedValue: SealedAttributeInput) {
+    graphQLMap = ["phoneNumber": phoneNumber, "sealedValue": sealedValue]
+  }
+
+  /// The number to block: E.164, for example +14155550123, or a short code.
+  /// Spaces, dashes, dots and parentheses are ignored. The service does not keep
+  /// it in a form it can read.
+  internal var phoneNumber: String {
+    get {
+      return graphQLMap["phoneNumber"] as! String
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "phoneNumber")
+    }
+  }
+
+  /// The same number sealed with one of the client's keys, returned by
+  /// listBlockedPhoneNumbers so that the client can show its blocklist.
+  internal var sealedValue: SealedAttributeInput {
+    get {
+      return graphQLMap["sealedValue"] as! SealedAttributeInput
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "sealedValue")
+    }
+  }
+}
+
+internal struct SealedAttributeInput: GraphQLMapConvertible {
+  internal var graphQLMap: GraphQLMap
+
+  internal init(algorithm: String, base64EncodedSealedData: String, keyId: String, plainTextType: String) {
+    graphQLMap = ["algorithm": algorithm, "base64EncodedSealedData": base64EncodedSealedData, "keyId": keyId, "plainTextType": plainTextType]
+  }
+
+  internal var algorithm: String {
+    get {
+      return graphQLMap["algorithm"] as! String
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "algorithm")
+    }
+  }
+
+  internal var base64EncodedSealedData: String {
+    get {
+      return graphQLMap["base64EncodedSealedData"] as! String
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "base64EncodedSealedData")
+    }
+  }
+
+  internal var keyId: String {
+    get {
+      return graphQLMap["keyId"] as! String
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "keyId")
+    }
+  }
+
+  internal var plainTextType: String {
+    get {
+      return graphQLMap["plainTextType"] as! String
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "plainTextType")
+    }
+  }
+}
+
+/// Input for unblockPhoneNumbers.
+internal struct UnblockPhoneNumbersInput: GraphQLMapConvertible {
+  internal var graphQLMap: GraphQLMap
+
+  internal init(ids: [GraphQLID]) {
+    graphQLMap = ["ids": ids]
+  }
+
+  /// IDs of the blocks to remove, as listBlockedPhoneNumbers returns them.
+  internal var ids: [GraphQLID] {
+    get {
+      return graphQLMap["ids"] as! [GraphQLID]
+    }
+    set {
+      graphQLMap.updateValue(newValue, forKey: "ids")
+    }
+  }
+}
+
 /// The kind of phone message. MMS and VOICEMAIL come later.
 internal enum PhoneMessageType: RawRepresentable, Equatable, JSONDecodable, JSONEncodable {
   internal typealias RawValue = String
@@ -82,8 +248,7 @@ internal struct ListPhoneMessagesForPhoneNumberIdInput: GraphQLMapConvertible {
     graphQLMap = ["limit": limit, "nextToken": nextToken, "phoneNumberId": phoneNumberId, "sortOrder": sortOrder]
   }
 
-  /// Maximum number of items per page. Defaults to 20. A limit above 100 returns
-  /// at most 100 items; a limit below 1 is rejected with InvalidArgumentError.
+  /// Maximum number of items per page.
   internal var limit: Optional<Int?> {
     get {
       return graphQLMap["limit"] as! Optional<Int?>
@@ -179,8 +344,7 @@ internal struct ListPhoneMessagesForConversationIdInput: GraphQLMapConvertible {
     }
   }
 
-  /// Maximum number of items per page. Defaults to 20. A limit above 100 returns
-  /// at most 100 items; a limit below 1 is rejected with InvalidArgumentError.
+  /// Maximum number of items per page.
   internal var limit: Optional<Int?> {
     get {
       return graphQLMap["limit"] as! Optional<Int?>
@@ -219,7 +383,7 @@ internal struct DeletePhoneMessagesInput: GraphQLMapConvertible {
     graphQLMap = ["ids": ids]
   }
 
-  /// IDs of the messages to delete. At most 100.
+  /// IDs of the messages to delete.
   internal var ids: [GraphQLID] {
     get {
       return graphQLMap["ids"] as! [GraphQLID]
@@ -238,7 +402,7 @@ internal struct UpdatePhoneMessagesInput: GraphQLMapConvertible {
     graphQLMap = ["ids": ids, "seen": seen]
   }
 
-  /// IDs of the messages to update. At most 100.
+  /// IDs of the messages to update.
   internal var ids: [GraphQLID] {
     get {
       return graphQLMap["ids"] as! [GraphQLID]
@@ -416,8 +580,7 @@ internal struct SearchAvailablePhoneNumbersInput: GraphQLMapConvertible {
     }
   }
 
-  /// Maximum number of results. Defaults to 10. A limit above 20 is rejected with
-  /// LimitExceededError.
+  /// Maximum number of results.
   internal var limit: Optional<Int?> {
     get {
       return graphQLMap["limit"] as! Optional<Int?>
@@ -585,8 +748,7 @@ internal struct ListPhoneNumbersInput: GraphQLMapConvertible {
     graphQLMap = ["limit": limit, "nextToken": nextToken]
   }
 
-  /// Maximum number of items per page. Defaults to 20. A limit above 100 returns
-  /// at most 100 items; a limit below 1 is rejected with InvalidArgumentError.
+  /// Maximum number of items per page.
   internal var limit: Optional<Int?> {
     get {
       return graphQLMap["limit"] as! Optional<Int?>
@@ -615,8 +777,7 @@ internal struct ListPhoneNumbersForSudoIdInput: GraphQLMapConvertible {
     graphQLMap = ["limit": limit, "nextToken": nextToken, "sudoId": sudoId]
   }
 
-  /// Maximum number of items per page. Defaults to 20. A limit above 100 returns
-  /// at most 100 items; a limit below 1 is rejected with InvalidArgumentError.
+  /// Maximum number of items per page.
   internal var limit: Optional<Int?> {
     get {
       return graphQLMap["limit"] as! Optional<Int?>
@@ -688,6 +849,611 @@ internal enum PhoneMessageChangeType: RawRepresentable, Equatable, JSONDecodable
   }
 }
 
+internal final class ListBlockedPhoneNumbersQuery: GraphQLQuery {
+  internal static let operationString =
+    "query ListBlockedPhoneNumbers($input: ListBlockedPhoneNumbersInput) {\n  listBlockedPhoneNumbers(input: $input) {\n    __typename\n    items {\n      __typename\n      ...BlockedPhoneNumberFields\n    }\n    nextToken\n  }\n}"
+
+  internal static var requestString: String { return operationString.appending(BlockedPhoneNumberFields.fragmentString) }
+
+  internal var input: ListBlockedPhoneNumbersInput?
+
+  internal init(input: ListBlockedPhoneNumbersInput? = nil) {
+    self.input = input
+  }
+
+  internal var variables: GraphQLMap? {
+    return ["input": input]
+  }
+
+  internal struct Data: GraphQLSelectionSet {
+    internal static let possibleTypes = ["Query"]
+
+    internal static let selections: [GraphQLSelection] = [
+      GraphQLField("listBlockedPhoneNumbers", arguments: ["input": GraphQLVariable("input")], type: .nonNull(.object(ListBlockedPhoneNumber.selections))),
+    ]
+
+    internal var snapshot: Snapshot
+
+    internal init(snapshot: Snapshot) {
+      self.snapshot = snapshot
+    }
+
+    internal init(listBlockedPhoneNumbers: ListBlockedPhoneNumber) {
+      self.init(snapshot: ["__typename": "Query", "listBlockedPhoneNumbers": listBlockedPhoneNumbers.snapshot])
+    }
+
+    /// List the caller's blocked numbers, oldest first. With a phoneNumberId, only
+    /// the blocks of that phone number are listed. A nextToken that the service
+    /// cannot decode, or that was issued by another list, is rejected with
+    /// InvalidArgumentError.
+    /// Errors: PhoneNumberNotFound when phoneNumberId names no number of the caller.
+    internal var listBlockedPhoneNumbers: ListBlockedPhoneNumber {
+      get {
+        return ListBlockedPhoneNumber(snapshot: snapshot["listBlockedPhoneNumbers"]! as! Snapshot)
+      }
+      set {
+        snapshot.updateValue(newValue.snapshot, forKey: "listBlockedPhoneNumbers")
+      }
+    }
+
+    internal struct ListBlockedPhoneNumber: GraphQLSelectionSet {
+      internal static let possibleTypes = ["BlockedPhoneNumberConnection"]
+
+      internal static let selections: [GraphQLSelection] = [
+        GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+        GraphQLField("items", type: .nonNull(.list(.nonNull(.object(Item.selections))))),
+        GraphQLField("nextToken", type: .scalar(String.self)),
+      ]
+
+      internal var snapshot: Snapshot
+
+      internal init(snapshot: Snapshot) {
+        self.snapshot = snapshot
+      }
+
+      internal init(items: [Item], nextToken: String? = nil) {
+        self.init(snapshot: ["__typename": "BlockedPhoneNumberConnection", "items": items.map { $0.snapshot }, "nextToken": nextToken])
+      }
+
+      internal var __typename: String {
+        get {
+          return snapshot["__typename"]! as! String
+        }
+        set {
+          snapshot.updateValue(newValue, forKey: "__typename")
+        }
+      }
+
+      /// The blocked numbers on this page.
+      internal var items: [Item] {
+        get {
+          return (snapshot["items"] as! [Snapshot]).map { Item(snapshot: $0) }
+        }
+        set {
+          snapshot.updateValue(newValue.map { $0.snapshot }, forKey: "items")
+        }
+      }
+
+      /// Pass to the next request to get the next page. Null on the last page.
+      internal var nextToken: String? {
+        get {
+          return snapshot["nextToken"] as? String
+        }
+        set {
+          snapshot.updateValue(newValue, forKey: "nextToken")
+        }
+      }
+
+      internal struct Item: GraphQLSelectionSet {
+        internal static let possibleTypes = ["BlockedPhoneNumber"]
+
+        internal static let selections: [GraphQLSelection] = [
+          GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+          GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+          GraphQLField("id", type: .nonNull(.scalar(GraphQLID.self))),
+          GraphQLField("owner", type: .nonNull(.scalar(GraphQLID.self))),
+          GraphQLField("owners", type: .nonNull(.list(.nonNull(.object(Owner.selections))))),
+          GraphQLField("phoneNumberId", type: .scalar(GraphQLID.self)),
+          GraphQLField("sealedValue", type: .nonNull(.object(SealedValue.selections))),
+          GraphQLField("version", type: .nonNull(.scalar(Int.self))),
+          GraphQLField("createdAtEpochMs", type: .nonNull(.scalar(Double.self))),
+          GraphQLField("updatedAtEpochMs", type: .nonNull(.scalar(Double.self))),
+        ]
+
+        internal var snapshot: Snapshot
+
+        internal init(snapshot: Snapshot) {
+          self.snapshot = snapshot
+        }
+
+        internal init(id: GraphQLID, owner: GraphQLID, owners: [Owner], phoneNumberId: GraphQLID? = nil, sealedValue: SealedValue, version: Int, createdAtEpochMs: Double, updatedAtEpochMs: Double) {
+          self.init(snapshot: ["__typename": "BlockedPhoneNumber", "id": id, "owner": owner, "owners": owners.map { $0.snapshot }, "phoneNumberId": phoneNumberId, "sealedValue": sealedValue.snapshot, "version": version, "createdAtEpochMs": createdAtEpochMs, "updatedAtEpochMs": updatedAtEpochMs])
+        }
+
+        internal var __typename: String {
+          get {
+            return snapshot["__typename"]! as! String
+          }
+          set {
+            snapshot.updateValue(newValue, forKey: "__typename")
+          }
+        }
+
+        /// ID of the block. The same number blocked in the same scope always has the
+        /// same ID.
+        internal var id: GraphQLID {
+          get {
+            return snapshot["id"]! as! GraphQLID
+          }
+          set {
+            snapshot.updateValue(newValue, forKey: "id")
+          }
+        }
+
+        /// ID of the user who blocked the number.
+        internal var owner: GraphQLID {
+          get {
+            return snapshot["owner"]! as! GraphQLID
+          }
+          set {
+            snapshot.updateValue(newValue, forKey: "owner")
+          }
+        }
+
+        /// Owners of the phone number a block of one phone number applies to. Empty for
+        /// a block of every phone number of the user.
+        internal var owners: [Owner] {
+          get {
+            return (snapshot["owners"] as! [Snapshot]).map { Owner(snapshot: $0) }
+          }
+          set {
+            snapshot.updateValue(newValue.map { $0.snapshot }, forKey: "owners")
+          }
+        }
+
+        /// The phone number the block applies to. Null when it applies to every phone
+        /// number of the user.
+        internal var phoneNumberId: GraphQLID? {
+          get {
+            return snapshot["phoneNumberId"] as? GraphQLID
+          }
+          set {
+            snapshot.updateValue(newValue, forKey: "phoneNumberId")
+          }
+        }
+
+        /// The blocked number, as sealed by the client when it blocked it.
+        internal var sealedValue: SealedValue {
+          get {
+            return SealedValue(snapshot: snapshot["sealedValue"]! as! Snapshot)
+          }
+          set {
+            snapshot.updateValue(newValue.snapshot, forKey: "sealedValue")
+          }
+        }
+
+        /// Version of this object, incremented on each update.
+        internal var version: Int {
+          get {
+            return snapshot["version"]! as! Int
+          }
+          set {
+            snapshot.updateValue(newValue, forKey: "version")
+          }
+        }
+
+        /// Time in milliseconds since 1970-01-01T00:00:00Z when the object was created.
+        internal var createdAtEpochMs: Double {
+          get {
+            return snapshot["createdAtEpochMs"]! as! Double
+          }
+          set {
+            snapshot.updateValue(newValue, forKey: "createdAtEpochMs")
+          }
+        }
+
+        /// Time in milliseconds since 1970-01-01T00:00:00Z when the object was last updated.
+        internal var updatedAtEpochMs: Double {
+          get {
+            return snapshot["updatedAtEpochMs"]! as! Double
+          }
+          set {
+            snapshot.updateValue(newValue, forKey: "updatedAtEpochMs")
+          }
+        }
+
+        internal var fragments: Fragments {
+          get {
+            return Fragments(snapshot: snapshot)
+          }
+          set {
+            snapshot += newValue.snapshot
+          }
+        }
+
+        internal struct Fragments {
+          internal var snapshot: Snapshot
+
+          internal var blockedPhoneNumberFields: BlockedPhoneNumberFields {
+            get {
+              return BlockedPhoneNumberFields(snapshot: snapshot)
+            }
+            set {
+              snapshot += newValue.snapshot
+            }
+          }
+        }
+
+        internal struct Owner: GraphQLSelectionSet {
+          internal static let possibleTypes = ["Owner"]
+
+          internal static let selections: [GraphQLSelection] = [
+            GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+            GraphQLField("id", type: .nonNull(.scalar(String.self))),
+            GraphQLField("issuer", type: .nonNull(.scalar(String.self))),
+          ]
+
+          internal var snapshot: Snapshot
+
+          internal init(snapshot: Snapshot) {
+            self.snapshot = snapshot
+          }
+
+          internal init(id: String, issuer: String) {
+            self.init(snapshot: ["__typename": "Owner", "id": id, "issuer": issuer])
+          }
+
+          internal var __typename: String {
+            get {
+              return snapshot["__typename"]! as! String
+            }
+            set {
+              snapshot.updateValue(newValue, forKey: "__typename")
+            }
+          }
+
+          /// ID of the owner, for example a Sudo ID.
+          internal var id: String {
+            get {
+              return snapshot["id"]! as! String
+            }
+            set {
+              snapshot.updateValue(newValue, forKey: "id")
+            }
+          }
+
+          /// Issuer of the ownership proof, for example sudoplatform.sudoservice.
+          internal var issuer: String {
+            get {
+              return snapshot["issuer"]! as! String
+            }
+            set {
+              snapshot.updateValue(newValue, forKey: "issuer")
+            }
+          }
+        }
+
+        internal struct SealedValue: GraphQLSelectionSet {
+          internal static let possibleTypes = ["SealedAttribute"]
+
+          internal static let selections: [GraphQLSelection] = [
+            GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+            GraphQLField("algorithm", type: .nonNull(.scalar(String.self))),
+            GraphQLField("keyId", type: .nonNull(.scalar(String.self))),
+            GraphQLField("plainTextType", type: .nonNull(.scalar(String.self))),
+            GraphQLField("base64EncodedSealedData", type: .nonNull(.scalar(String.self))),
+          ]
+
+          internal var snapshot: Snapshot
+
+          internal init(snapshot: Snapshot) {
+            self.snapshot = snapshot
+          }
+
+          internal init(algorithm: String, keyId: String, plainTextType: String, base64EncodedSealedData: String) {
+            self.init(snapshot: ["__typename": "SealedAttribute", "algorithm": algorithm, "keyId": keyId, "plainTextType": plainTextType, "base64EncodedSealedData": base64EncodedSealedData])
+          }
+
+          internal var __typename: String {
+            get {
+              return snapshot["__typename"]! as! String
+            }
+            set {
+              snapshot.updateValue(newValue, forKey: "__typename")
+            }
+          }
+
+          internal var algorithm: String {
+            get {
+              return snapshot["algorithm"]! as! String
+            }
+            set {
+              snapshot.updateValue(newValue, forKey: "algorithm")
+            }
+          }
+
+          internal var keyId: String {
+            get {
+              return snapshot["keyId"]! as! String
+            }
+            set {
+              snapshot.updateValue(newValue, forKey: "keyId")
+            }
+          }
+
+          internal var plainTextType: String {
+            get {
+              return snapshot["plainTextType"]! as! String
+            }
+            set {
+              snapshot.updateValue(newValue, forKey: "plainTextType")
+            }
+          }
+
+          internal var base64EncodedSealedData: String {
+            get {
+              return snapshot["base64EncodedSealedData"]! as! String
+            }
+            set {
+              snapshot.updateValue(newValue, forKey: "base64EncodedSealedData")
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+internal final class BlockPhoneNumbersMutation: GraphQLMutation {
+  internal static let operationString =
+    "mutation BlockPhoneNumbers($input: BlockPhoneNumbersInput!) {\n  blockPhoneNumbers(input: $input) {\n    __typename\n    ...BlockedPhoneNumberBatchResultFields\n  }\n}"
+
+  internal static var requestString: String { return operationString.appending(BlockedPhoneNumberBatchResultFields.fragmentString) }
+
+  internal var input: BlockPhoneNumbersInput
+
+  internal init(input: BlockPhoneNumbersInput) {
+    self.input = input
+  }
+
+  internal var variables: GraphQLMap? {
+    return ["input": input]
+  }
+
+  internal struct Data: GraphQLSelectionSet {
+    internal static let possibleTypes = ["Mutation"]
+
+    internal static let selections: [GraphQLSelection] = [
+      GraphQLField("blockPhoneNumbers", arguments: ["input": GraphQLVariable("input")], type: .nonNull(.object(BlockPhoneNumber.selections))),
+    ]
+
+    internal var snapshot: Snapshot
+
+    internal init(snapshot: Snapshot) {
+      self.snapshot = snapshot
+    }
+
+    internal init(blockPhoneNumbers: BlockPhoneNumber) {
+      self.init(snapshot: ["__typename": "Mutation", "blockPhoneNumbers": blockPhoneNumbers.snapshot])
+    }
+
+    /// Block numbers for the caller, so that all inbound communication from them is
+    /// dropped (SMS today; later channels respect the same blocks).
+    /// Blocking a number that is already blocked in the same scope succeeds and
+    /// keeps its block.
+    /// Errors: InvalidArgumentError when a number is not E.164 or a short code, or
+    /// a sealedValue has an unknown plainTextType; LimitExceededError when the
+    /// request names more than blockPhoneNumbersLimit numbers; PhoneNumberNotFound
+    /// when phoneNumberId names no number of the caller; InvalidPhoneNumberState
+    /// when that number is RELEASED or FAILED.
+    internal var blockPhoneNumbers: BlockPhoneNumber {
+      get {
+        return BlockPhoneNumber(snapshot: snapshot["blockPhoneNumbers"]! as! Snapshot)
+      }
+      set {
+        snapshot.updateValue(newValue.snapshot, forKey: "blockPhoneNumbers")
+      }
+    }
+
+    internal struct BlockPhoneNumber: GraphQLSelectionSet {
+      internal static let possibleTypes = ["BlockedPhoneNumberBatchResult"]
+
+      internal static let selections: [GraphQLSelection] = [
+        GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+        GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+        GraphQLField("succeededIds", type: .nonNull(.list(.nonNull(.scalar(GraphQLID.self))))),
+        GraphQLField("failedIds", type: .nonNull(.list(.nonNull(.scalar(GraphQLID.self))))),
+      ]
+
+      internal var snapshot: Snapshot
+
+      internal init(snapshot: Snapshot) {
+        self.snapshot = snapshot
+      }
+
+      internal init(succeededIds: [GraphQLID], failedIds: [GraphQLID]) {
+        self.init(snapshot: ["__typename": "BlockedPhoneNumberBatchResult", "succeededIds": succeededIds, "failedIds": failedIds])
+      }
+
+      internal var __typename: String {
+        get {
+          return snapshot["__typename"]! as! String
+        }
+        set {
+          snapshot.updateValue(newValue, forKey: "__typename")
+        }
+      }
+
+      /// IDs of the blocks the operation applied to. For blockPhoneNumbers, the ID of
+      /// each number's block, in request order.
+      internal var succeededIds: [GraphQLID] {
+        get {
+          return snapshot["succeededIds"]! as! [GraphQLID]
+        }
+        set {
+          snapshot.updateValue(newValue, forKey: "succeededIds")
+        }
+      }
+
+      /// IDs of the blocks the operation did not apply to. The operation's
+      /// description says when.
+      internal var failedIds: [GraphQLID] {
+        get {
+          return snapshot["failedIds"]! as! [GraphQLID]
+        }
+        set {
+          snapshot.updateValue(newValue, forKey: "failedIds")
+        }
+      }
+
+      internal var fragments: Fragments {
+        get {
+          return Fragments(snapshot: snapshot)
+        }
+        set {
+          snapshot += newValue.snapshot
+        }
+      }
+
+      internal struct Fragments {
+        internal var snapshot: Snapshot
+
+        internal var blockedPhoneNumberBatchResultFields: BlockedPhoneNumberBatchResultFields {
+          get {
+            return BlockedPhoneNumberBatchResultFields(snapshot: snapshot)
+          }
+          set {
+            snapshot += newValue.snapshot
+          }
+        }
+      }
+    }
+  }
+}
+
+internal final class UnblockPhoneNumbersMutation: GraphQLMutation {
+  internal static let operationString =
+    "mutation UnblockPhoneNumbers($input: UnblockPhoneNumbersInput!) {\n  unblockPhoneNumbers(input: $input) {\n    __typename\n    ...BlockedPhoneNumberBatchResultFields\n  }\n}"
+
+  internal static var requestString: String { return operationString.appending(BlockedPhoneNumberBatchResultFields.fragmentString) }
+
+  internal var input: UnblockPhoneNumbersInput
+
+  internal init(input: UnblockPhoneNumbersInput) {
+    self.input = input
+  }
+
+  internal var variables: GraphQLMap? {
+    return ["input": input]
+  }
+
+  internal struct Data: GraphQLSelectionSet {
+    internal static let possibleTypes = ["Mutation"]
+
+    internal static let selections: [GraphQLSelection] = [
+      GraphQLField("unblockPhoneNumbers", arguments: ["input": GraphQLVariable("input")], type: .nonNull(.object(UnblockPhoneNumber.selections))),
+    ]
+
+    internal var snapshot: Snapshot
+
+    internal init(snapshot: Snapshot) {
+      self.snapshot = snapshot
+    }
+
+    internal init(unblockPhoneNumbers: UnblockPhoneNumber) {
+      self.init(snapshot: ["__typename": "Mutation", "unblockPhoneNumbers": unblockPhoneNumbers.snapshot])
+    }
+
+    /// Remove blocks of the caller. An ID with no block is reported in succeededIds,
+    /// so repeating an unblock succeeds. A block of another user is reported in
+    /// failedIds and never removed.
+    /// Errors: LimitExceededError when the request names more than
+    /// unblockPhoneNumbersLimit ids.
+    internal var unblockPhoneNumbers: UnblockPhoneNumber {
+      get {
+        return UnblockPhoneNumber(snapshot: snapshot["unblockPhoneNumbers"]! as! Snapshot)
+      }
+      set {
+        snapshot.updateValue(newValue.snapshot, forKey: "unblockPhoneNumbers")
+      }
+    }
+
+    internal struct UnblockPhoneNumber: GraphQLSelectionSet {
+      internal static let possibleTypes = ["BlockedPhoneNumberBatchResult"]
+
+      internal static let selections: [GraphQLSelection] = [
+        GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+        GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+        GraphQLField("succeededIds", type: .nonNull(.list(.nonNull(.scalar(GraphQLID.self))))),
+        GraphQLField("failedIds", type: .nonNull(.list(.nonNull(.scalar(GraphQLID.self))))),
+      ]
+
+      internal var snapshot: Snapshot
+
+      internal init(snapshot: Snapshot) {
+        self.snapshot = snapshot
+      }
+
+      internal init(succeededIds: [GraphQLID], failedIds: [GraphQLID]) {
+        self.init(snapshot: ["__typename": "BlockedPhoneNumberBatchResult", "succeededIds": succeededIds, "failedIds": failedIds])
+      }
+
+      internal var __typename: String {
+        get {
+          return snapshot["__typename"]! as! String
+        }
+        set {
+          snapshot.updateValue(newValue, forKey: "__typename")
+        }
+      }
+
+      /// IDs of the blocks the operation applied to. For blockPhoneNumbers, the ID of
+      /// each number's block, in request order.
+      internal var succeededIds: [GraphQLID] {
+        get {
+          return snapshot["succeededIds"]! as! [GraphQLID]
+        }
+        set {
+          snapshot.updateValue(newValue, forKey: "succeededIds")
+        }
+      }
+
+      /// IDs of the blocks the operation did not apply to. The operation's
+      /// description says when.
+      internal var failedIds: [GraphQLID] {
+        get {
+          return snapshot["failedIds"]! as! [GraphQLID]
+        }
+        set {
+          snapshot.updateValue(newValue, forKey: "failedIds")
+        }
+      }
+
+      internal var fragments: Fragments {
+        get {
+          return Fragments(snapshot: snapshot)
+        }
+        set {
+          snapshot += newValue.snapshot
+        }
+      }
+
+      internal struct Fragments {
+        internal var snapshot: Snapshot
+
+        internal var blockedPhoneNumberBatchResultFields: BlockedPhoneNumberBatchResultFields {
+          get {
+            return BlockedPhoneNumberBatchResultFields(snapshot: snapshot)
+          }
+          set {
+            snapshot += newValue.snapshot
+          }
+        }
+      }
+    }
+  }
+}
+
 internal final class GetSupportedCountriesQuery: GraphQLQuery {
   internal static let operationString =
     "query GetSupportedCountries {\n  getSupportedCountriesForTelephony\n}"
@@ -731,7 +1497,7 @@ internal final class GetSupportedCountriesQuery: GraphQLQuery {
 
 internal final class GetTelephonyConfigQuery: GraphQLQuery {
   internal static let operationString =
-    "query GetTelephonyConfig {\n  getTelephonyConfig {\n    __typename\n    sudoOwnershipProofRequired\n    phoneNumberSearchDefaultLimit\n    phoneNumberSearchMaxLimit\n    phoneNumberSearchLifetimeMs\n    listDefaultLimit\n    listMaxLimit\n    deletePhoneMessagesLimit\n    updatePhoneMessagesLimit\n  }\n}"
+    "query GetTelephonyConfig {\n  getTelephonyConfig {\n    __typename\n    sudoOwnershipProofRequired\n    phoneNumberSearchDefaultLimit\n    phoneNumberSearchMaxLimit\n    phoneNumberSearchLifetimeMs\n    listDefaultLimit\n    listMaxLimit\n    deletePhoneMessagesLimit\n    updatePhoneMessagesLimit\n    blockPhoneNumbersLimit\n    unblockPhoneNumbersLimit\n  }\n}"
 
   internal init() {
   }
@@ -776,6 +1542,8 @@ internal final class GetTelephonyConfigQuery: GraphQLQuery {
         GraphQLField("listMaxLimit", type: .nonNull(.scalar(Int.self))),
         GraphQLField("deletePhoneMessagesLimit", type: .nonNull(.scalar(Int.self))),
         GraphQLField("updatePhoneMessagesLimit", type: .nonNull(.scalar(Int.self))),
+        GraphQLField("blockPhoneNumbersLimit", type: .nonNull(.scalar(Int.self))),
+        GraphQLField("unblockPhoneNumbersLimit", type: .nonNull(.scalar(Int.self))),
       ]
 
       internal var snapshot: Snapshot
@@ -784,8 +1552,8 @@ internal final class GetTelephonyConfigQuery: GraphQLQuery {
         self.snapshot = snapshot
       }
 
-      internal init(sudoOwnershipProofRequired: Bool, phoneNumberSearchDefaultLimit: Int, phoneNumberSearchMaxLimit: Int, phoneNumberSearchLifetimeMs: Int, listDefaultLimit: Int, listMaxLimit: Int, deletePhoneMessagesLimit: Int, updatePhoneMessagesLimit: Int) {
-        self.init(snapshot: ["__typename": "TelephonyConfigurationData", "sudoOwnershipProofRequired": sudoOwnershipProofRequired, "phoneNumberSearchDefaultLimit": phoneNumberSearchDefaultLimit, "phoneNumberSearchMaxLimit": phoneNumberSearchMaxLimit, "phoneNumberSearchLifetimeMs": phoneNumberSearchLifetimeMs, "listDefaultLimit": listDefaultLimit, "listMaxLimit": listMaxLimit, "deletePhoneMessagesLimit": deletePhoneMessagesLimit, "updatePhoneMessagesLimit": updatePhoneMessagesLimit])
+      internal init(sudoOwnershipProofRequired: Bool, phoneNumberSearchDefaultLimit: Int, phoneNumberSearchMaxLimit: Int, phoneNumberSearchLifetimeMs: Int, listDefaultLimit: Int, listMaxLimit: Int, deletePhoneMessagesLimit: Int, updatePhoneMessagesLimit: Int, blockPhoneNumbersLimit: Int, unblockPhoneNumbersLimit: Int) {
+        self.init(snapshot: ["__typename": "TelephonyConfigurationData", "sudoOwnershipProofRequired": sudoOwnershipProofRequired, "phoneNumberSearchDefaultLimit": phoneNumberSearchDefaultLimit, "phoneNumberSearchMaxLimit": phoneNumberSearchMaxLimit, "phoneNumberSearchLifetimeMs": phoneNumberSearchLifetimeMs, "listDefaultLimit": listDefaultLimit, "listMaxLimit": listMaxLimit, "deletePhoneMessagesLimit": deletePhoneMessagesLimit, "updatePhoneMessagesLimit": updatePhoneMessagesLimit, "blockPhoneNumbersLimit": blockPhoneNumbersLimit, "unblockPhoneNumbersLimit": unblockPhoneNumbersLimit])
       }
 
       internal var __typename: String {
@@ -879,6 +1647,27 @@ internal final class GetTelephonyConfigQuery: GraphQLQuery {
         }
         set {
           snapshot.updateValue(newValue, forKey: "updatePhoneMessagesLimit")
+        }
+      }
+
+      /// The most numbers one blockPhoneNumbers request may name. A blocklist itself
+      /// has no size limit.
+      internal var blockPhoneNumbersLimit: Int {
+        get {
+          return snapshot["blockPhoneNumbersLimit"]! as! Int
+        }
+        set {
+          snapshot.updateValue(newValue, forKey: "blockPhoneNumbersLimit")
+        }
+      }
+
+      /// The most ids one unblockPhoneNumbers request may name.
+      internal var unblockPhoneNumbersLimit: Int {
+        get {
+          return snapshot["unblockPhoneNumbersLimit"]! as! Int
+        }
+        set {
+          snapshot.updateValue(newValue, forKey: "unblockPhoneNumbersLimit")
         }
       }
     }
@@ -2031,7 +2820,7 @@ internal final class DeletePhoneMessagesMutation: GraphQLMutation {
       self.init(snapshot: ["__typename": "Mutation", "deletePhoneMessages": deletePhoneMessages.snapshot])
     }
 
-    /// Delete up to 100 of the caller's phone messages.
+    /// Delete a caller's phone messages.
     internal var deletePhoneMessages: DeletePhoneMessage {
       get {
         return DeletePhoneMessage(snapshot: snapshot["deletePhoneMessages"]! as! Snapshot)
@@ -2148,7 +2937,7 @@ internal final class UpdatePhoneMessagesMutation: GraphQLMutation {
       self.init(snapshot: ["__typename": "Mutation", "updatePhoneMessages": updatePhoneMessages.snapshot])
     }
 
-    /// Set the read state of up to 100 of the caller's phone messages.
+    /// Update a list of phone messages.
     internal var updatePhoneMessages: UpdatePhoneMessage {
       get {
         return UpdatePhoneMessage(snapshot: snapshot["updatePhoneMessages"]! as! Snapshot)
@@ -2265,11 +3054,7 @@ internal final class SearchAvailablePhoneNumbersQuery: GraphQLQuery {
       self.init(snapshot: ["__typename": "Query", "searchAvailablePhoneNumbers": searchAvailablePhoneNumbers.snapshot])
     }
 
-    /// Search for phone numbers available to provision in an area code. The search
-    /// is kept for 15 minutes; pass its id to provisionPhoneNumber.
-    /// 
-    /// Errors: UnsupportedCountry, InvalidAreaCode, InvalidArgumentError,
-    /// LimitExceededError, InsufficientEntitlementsError.
+    /// Search for phone numbers available to provision in an area code.
     internal var searchAvailablePhoneNumbers: SearchAvailablePhoneNumber {
       get {
         return SearchAvailablePhoneNumber(snapshot: snapshot["searchAvailablePhoneNumbers"]! as! Snapshot)
@@ -4837,6 +5622,297 @@ internal final class OnPhoneMessageEventSubscription: GraphQLSubscription {
           }
         }
       }
+    }
+  }
+}
+
+internal struct BlockedPhoneNumberFields: GraphQLFragment {
+  internal static let fragmentString =
+    "fragment BlockedPhoneNumberFields on BlockedPhoneNumber {\n  __typename\n  id\n  owner\n  owners {\n    __typename\n    id\n    issuer\n  }\n  phoneNumberId\n  sealedValue {\n    __typename\n    algorithm\n    keyId\n    plainTextType\n    base64EncodedSealedData\n  }\n  version\n  createdAtEpochMs\n  updatedAtEpochMs\n}"
+
+  internal static let possibleTypes = ["BlockedPhoneNumber"]
+
+  internal static let selections: [GraphQLSelection] = [
+    GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+    GraphQLField("id", type: .nonNull(.scalar(GraphQLID.self))),
+    GraphQLField("owner", type: .nonNull(.scalar(GraphQLID.self))),
+    GraphQLField("owners", type: .nonNull(.list(.nonNull(.object(Owner.selections))))),
+    GraphQLField("phoneNumberId", type: .scalar(GraphQLID.self)),
+    GraphQLField("sealedValue", type: .nonNull(.object(SealedValue.selections))),
+    GraphQLField("version", type: .nonNull(.scalar(Int.self))),
+    GraphQLField("createdAtEpochMs", type: .nonNull(.scalar(Double.self))),
+    GraphQLField("updatedAtEpochMs", type: .nonNull(.scalar(Double.self))),
+  ]
+
+  internal var snapshot: Snapshot
+
+  internal init(snapshot: Snapshot) {
+    self.snapshot = snapshot
+  }
+
+  internal init(id: GraphQLID, owner: GraphQLID, owners: [Owner], phoneNumberId: GraphQLID? = nil, sealedValue: SealedValue, version: Int, createdAtEpochMs: Double, updatedAtEpochMs: Double) {
+    self.init(snapshot: ["__typename": "BlockedPhoneNumber", "id": id, "owner": owner, "owners": owners.map { $0.snapshot }, "phoneNumberId": phoneNumberId, "sealedValue": sealedValue.snapshot, "version": version, "createdAtEpochMs": createdAtEpochMs, "updatedAtEpochMs": updatedAtEpochMs])
+  }
+
+  internal var __typename: String {
+    get {
+      return snapshot["__typename"]! as! String
+    }
+    set {
+      snapshot.updateValue(newValue, forKey: "__typename")
+    }
+  }
+
+  /// ID of the block. The same number blocked in the same scope always has the
+  /// same ID.
+  internal var id: GraphQLID {
+    get {
+      return snapshot["id"]! as! GraphQLID
+    }
+    set {
+      snapshot.updateValue(newValue, forKey: "id")
+    }
+  }
+
+  /// ID of the user who blocked the number.
+  internal var owner: GraphQLID {
+    get {
+      return snapshot["owner"]! as! GraphQLID
+    }
+    set {
+      snapshot.updateValue(newValue, forKey: "owner")
+    }
+  }
+
+  /// Owners of the phone number a block of one phone number applies to. Empty for
+  /// a block of every phone number of the user.
+  internal var owners: [Owner] {
+    get {
+      return (snapshot["owners"] as! [Snapshot]).map { Owner(snapshot: $0) }
+    }
+    set {
+      snapshot.updateValue(newValue.map { $0.snapshot }, forKey: "owners")
+    }
+  }
+
+  /// The phone number the block applies to. Null when it applies to every phone
+  /// number of the user.
+  internal var phoneNumberId: GraphQLID? {
+    get {
+      return snapshot["phoneNumberId"] as? GraphQLID
+    }
+    set {
+      snapshot.updateValue(newValue, forKey: "phoneNumberId")
+    }
+  }
+
+  /// The blocked number, as sealed by the client when it blocked it.
+  internal var sealedValue: SealedValue {
+    get {
+      return SealedValue(snapshot: snapshot["sealedValue"]! as! Snapshot)
+    }
+    set {
+      snapshot.updateValue(newValue.snapshot, forKey: "sealedValue")
+    }
+  }
+
+  /// Version of this object, incremented on each update.
+  internal var version: Int {
+    get {
+      return snapshot["version"]! as! Int
+    }
+    set {
+      snapshot.updateValue(newValue, forKey: "version")
+    }
+  }
+
+  /// Time in milliseconds since 1970-01-01T00:00:00Z when the object was created.
+  internal var createdAtEpochMs: Double {
+    get {
+      return snapshot["createdAtEpochMs"]! as! Double
+    }
+    set {
+      snapshot.updateValue(newValue, forKey: "createdAtEpochMs")
+    }
+  }
+
+  /// Time in milliseconds since 1970-01-01T00:00:00Z when the object was last updated.
+  internal var updatedAtEpochMs: Double {
+    get {
+      return snapshot["updatedAtEpochMs"]! as! Double
+    }
+    set {
+      snapshot.updateValue(newValue, forKey: "updatedAtEpochMs")
+    }
+  }
+
+  internal struct Owner: GraphQLSelectionSet {
+    internal static let possibleTypes = ["Owner"]
+
+    internal static let selections: [GraphQLSelection] = [
+      GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+      GraphQLField("id", type: .nonNull(.scalar(String.self))),
+      GraphQLField("issuer", type: .nonNull(.scalar(String.self))),
+    ]
+
+    internal var snapshot: Snapshot
+
+    internal init(snapshot: Snapshot) {
+      self.snapshot = snapshot
+    }
+
+    internal init(id: String, issuer: String) {
+      self.init(snapshot: ["__typename": "Owner", "id": id, "issuer": issuer])
+    }
+
+    internal var __typename: String {
+      get {
+        return snapshot["__typename"]! as! String
+      }
+      set {
+        snapshot.updateValue(newValue, forKey: "__typename")
+      }
+    }
+
+    /// ID of the owner, for example a Sudo ID.
+    internal var id: String {
+      get {
+        return snapshot["id"]! as! String
+      }
+      set {
+        snapshot.updateValue(newValue, forKey: "id")
+      }
+    }
+
+    /// Issuer of the ownership proof, for example sudoplatform.sudoservice.
+    internal var issuer: String {
+      get {
+        return snapshot["issuer"]! as! String
+      }
+      set {
+        snapshot.updateValue(newValue, forKey: "issuer")
+      }
+    }
+  }
+
+  internal struct SealedValue: GraphQLSelectionSet {
+    internal static let possibleTypes = ["SealedAttribute"]
+
+    internal static let selections: [GraphQLSelection] = [
+      GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+      GraphQLField("algorithm", type: .nonNull(.scalar(String.self))),
+      GraphQLField("keyId", type: .nonNull(.scalar(String.self))),
+      GraphQLField("plainTextType", type: .nonNull(.scalar(String.self))),
+      GraphQLField("base64EncodedSealedData", type: .nonNull(.scalar(String.self))),
+    ]
+
+    internal var snapshot: Snapshot
+
+    internal init(snapshot: Snapshot) {
+      self.snapshot = snapshot
+    }
+
+    internal init(algorithm: String, keyId: String, plainTextType: String, base64EncodedSealedData: String) {
+      self.init(snapshot: ["__typename": "SealedAttribute", "algorithm": algorithm, "keyId": keyId, "plainTextType": plainTextType, "base64EncodedSealedData": base64EncodedSealedData])
+    }
+
+    internal var __typename: String {
+      get {
+        return snapshot["__typename"]! as! String
+      }
+      set {
+        snapshot.updateValue(newValue, forKey: "__typename")
+      }
+    }
+
+    internal var algorithm: String {
+      get {
+        return snapshot["algorithm"]! as! String
+      }
+      set {
+        snapshot.updateValue(newValue, forKey: "algorithm")
+      }
+    }
+
+    internal var keyId: String {
+      get {
+        return snapshot["keyId"]! as! String
+      }
+      set {
+        snapshot.updateValue(newValue, forKey: "keyId")
+      }
+    }
+
+    internal var plainTextType: String {
+      get {
+        return snapshot["plainTextType"]! as! String
+      }
+      set {
+        snapshot.updateValue(newValue, forKey: "plainTextType")
+      }
+    }
+
+    internal var base64EncodedSealedData: String {
+      get {
+        return snapshot["base64EncodedSealedData"]! as! String
+      }
+      set {
+        snapshot.updateValue(newValue, forKey: "base64EncodedSealedData")
+      }
+    }
+  }
+}
+
+internal struct BlockedPhoneNumberBatchResultFields: GraphQLFragment {
+  internal static let fragmentString =
+    "fragment BlockedPhoneNumberBatchResultFields on BlockedPhoneNumberBatchResult {\n  __typename\n  succeededIds\n  failedIds\n}"
+
+  internal static let possibleTypes = ["BlockedPhoneNumberBatchResult"]
+
+  internal static let selections: [GraphQLSelection] = [
+    GraphQLField("__typename", type: .nonNull(.scalar(String.self))),
+    GraphQLField("succeededIds", type: .nonNull(.list(.nonNull(.scalar(GraphQLID.self))))),
+    GraphQLField("failedIds", type: .nonNull(.list(.nonNull(.scalar(GraphQLID.self))))),
+  ]
+
+  internal var snapshot: Snapshot
+
+  internal init(snapshot: Snapshot) {
+    self.snapshot = snapshot
+  }
+
+  internal init(succeededIds: [GraphQLID], failedIds: [GraphQLID]) {
+    self.init(snapshot: ["__typename": "BlockedPhoneNumberBatchResult", "succeededIds": succeededIds, "failedIds": failedIds])
+  }
+
+  internal var __typename: String {
+    get {
+      return snapshot["__typename"]! as! String
+    }
+    set {
+      snapshot.updateValue(newValue, forKey: "__typename")
+    }
+  }
+
+  /// IDs of the blocks the operation applied to. For blockPhoneNumbers, the ID of
+  /// each number's block, in request order.
+  internal var succeededIds: [GraphQLID] {
+    get {
+      return snapshot["succeededIds"]! as! [GraphQLID]
+    }
+    set {
+      snapshot.updateValue(newValue, forKey: "succeededIds")
+    }
+  }
+
+  /// IDs of the blocks the operation did not apply to. The operation's
+  /// description says when.
+  internal var failedIds: [GraphQLID] {
+    get {
+      return snapshot["failedIds"]! as! [GraphQLID]
+    }
+    set {
+      snapshot.updateValue(newValue, forKey: "failedIds")
     }
   }
 }

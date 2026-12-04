@@ -28,6 +28,16 @@ final class DefaultConfigurationRepository: ConfigurationRepository, SudoApiGrap
 
     func getConfigurationData() async throws -> TelephonyConfigurationData {
         let data = try await fetch(GraphQL.GetTelephonyConfigQuery())
-        return ConfigurationTransformer.transform(data.getTelephonyConfig)
+        let configuration = ConfigurationTransformer.transform(data.getTelephonyConfig)
+        let batchLimits = [
+            ("blockPhoneNumbersLimit", configuration.blockPhoneNumbersLimit),
+            ("unblockPhoneNumbersLimit", configuration.unblockPhoneNumbersLimit),
+            ("deletePhoneMessagesLimit", configuration.deletePhoneMessagesLimit),
+            ("updatePhoneMessagesLimit", configuration.updatePhoneMessagesLimit)
+        ]
+        if let (name, value) = batchLimits.first(where: { $0.1 < 1 }) {
+            throw SudoTelephonyError.internalError("The service returned \(name) \(value), which is not a positive integer")
+        }
+        return configuration
     }
 }

@@ -5,6 +5,7 @@
 //
 
 import Foundation
+import SudoTelephonyCommon
 
 /// Options that change how a `DefaultSudoTelephonyClient` behaves.
 public struct SudoTelephonyClientConfig: Equatable, Sendable {
@@ -30,13 +31,29 @@ public struct SudoTelephonyClientConfig: Equatable, Sendable {
     /// rejects its provisioning.
     public let enforceSingletonKeyPair: Bool
 
+    /// The symmetric algorithm the user's symmetric key seals values with, such as the
+    /// numbers passed to `blockPhoneNumbers(withInput:)`. Each value is sealed with a new
+    /// random IV.
+    ///
+    /// The algorithm is recorded on each sealed value, and values are unsealed with the
+    /// algorithm recorded on them. Changing this setting therefore only affects values
+    /// sealed afterwards.
+    public let symmetricSealingAlgorithm: SymmetricSealingAlgorithm
+
     // MARK: - Lifecycle
 
     /// Create a client configuration.
     ///
-    /// - Parameter enforceSingletonKeyPair: Whether every phone number shares one
-    ///   key pair. Defaults to `false`.
-    public init(enforceSingletonKeyPair: Bool = false) {
+    /// - Parameters:
+    ///   - enforceSingletonKeyPair: Whether every phone number shares one key pair.
+    ///     Defaults to `false`.
+    ///   - symmetricSealingAlgorithm: The algorithm the user's symmetric key seals new
+    ///     values with. Defaults to `.aesGcmNoPadding`.
+    public init(
+        enforceSingletonKeyPair: Bool = false,
+        symmetricSealingAlgorithm: SymmetricSealingAlgorithm = .aesGcmNoPadding
+    ) {
         self.enforceSingletonKeyPair = enforceSingletonKeyPair
+        self.symmetricSealingAlgorithm = symmetricSealingAlgorithm
     }
 }

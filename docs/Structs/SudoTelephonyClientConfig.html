@@ -141,6 +141,39 @@ rejects its provisioning.</p>
                     </section>
                   </div>
                 </li>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/s:13SudoTelephony0aB12ClientConfigV25symmetricSealingAlgorithm0aB6Common09SymmetricfG0Ovp"></a>
+                    <a name="//apple_ref/swift/Property/symmetricSealingAlgorithm" class="dashAnchor"></a>
+                    <a class="token" href="#/s:13SudoTelephony0aB12ClientConfigV25symmetricSealingAlgorithm0aB6Common09SymmetricfG0Ovp">symmetricSealingAlgorithm</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>The symmetric algorithm the user&rsquo;s symmetric key seals values with, such as the
+numbers passed to <code>blockPhoneNumbers(withInput:)</code>. Each value is sealed with a new
+random IV.</p>
+
+<p>The algorithm is recorded on each sealed value, and values are unsealed with the
+algorithm recorded on them. Changing this setting therefore only affects values
+sealed afterwards.</p>
+
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">let</span> <span class="nv">symmetricSealingAlgorithm</span><span class="p">:</span> <span class="kt">SymmetricSealingAlgorithm</span></code></pre>
+
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </li>
               </ul>
             </div>
             <div class="task-group">
@@ -157,9 +190,9 @@ rejects its provisioning.</p>
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:13SudoTelephony0aB12ClientConfigV23enforceSingletonKeyPairACSb_tcfc"></a>
-                    <a name="//apple_ref/swift/Method/init(enforceSingletonKeyPair:)" class="dashAnchor"></a>
-                    <a class="token" href="#/s:13SudoTelephony0aB12ClientConfigV23enforceSingletonKeyPairACSb_tcfc">init(enforceSingletonKeyPair:<wbr>)</a>
+                    <a name="/s:13SudoTelephony0aB12ClientConfigV23enforceSingletonKeyPair25symmetricSealingAlgorithmACSb_0aB6Common09SymmetricjK0Otcfc"></a>
+                    <a name="//apple_ref/swift/Method/init(enforceSingletonKeyPair:symmetricSealingAlgorithm:)" class="dashAnchor"></a>
+                    <a class="token" href="#/s:13SudoTelephony0aB12ClientConfigV23enforceSingletonKeyPair25symmetricSealingAlgorithmACSb_0aB6Common09SymmetricjK0Otcfc">init(enforceSingletonKeyPair:<wbr>symmetricSealingAlgorithm:<wbr>)</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -174,7 +207,10 @@ rejects its provisioning.</p>
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="nf">init</span><span class="p">(</span><span class="nv">enforceSingletonKeyPair</span><span class="p">:</span> <span class="kt">Bool</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span></code></pre>
+                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="nf">init</span><span class="p">(</span>
+    <span class="nv">enforceSingletonKeyPair</span><span class="p">:</span> <span class="kt">Bool</span> <span class="o">=</span> <span class="kc">false</span><span class="p">,</span>
+    <span class="nv">symmetricSealingAlgorithm</span><span class="p">:</span> <span class="kt">SymmetricSealingAlgorithm</span> <span class="o">=</span> <span class="o">.</span><span class="n">aesGcmNoPadding</span>
+<span class="p">)</span></code></pre>
 
                         </div>
                       </div>
@@ -190,8 +226,21 @@ rejects its provisioning.</p>
                               </td>
                               <td>
                                 <div>
-                                  <p>Whether every phone number shares one
-key pair. Defaults to <code>false</code>.</p>
+                                  <p>Whether every phone number shares one key pair.
+Defaults to <code>false</code>.</p>
+                                </div>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <code>
+                                <em>symmetricSealingAlgorithm</em>
+                                </code>
+                              </td>
+                              <td>
+                                <div>
+                                  <p>The algorithm the user&rsquo;s symmetric key seals new
+values with. Defaults to <code>.aesGcmNoPadding</code>.</p>
                                 </div>
                               </td>
                             </tr>
@@ -206,7 +255,7 @@ key pair. Defaults to <code>false</code>.</p>
           </section>
         </section>
         <section id="footer">
-          <p>&copy; 2026 <a class="link" href="" target="_blank" rel="external noopener"></a>. All rights reserved. (Last updated: 2026-11-23)</p>
+          <p>&copy; 2026 <a class="link" href="" target="_blank" rel="external noopener"></a>. All rights reserved. (Last updated: 2026-12-04)</p>
           <p>Generated by <a class="link" href="https://github.com/realm/jazzy" target="_blank" rel="external noopener">jazzy ♪♫ v0.14.4</a>, a <a class="link" href="https://realm.io" target="_blank" rel="external noopener">Realm</a> project.</p>
         </section>
       </article>
