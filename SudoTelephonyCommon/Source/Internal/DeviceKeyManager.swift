@@ -122,6 +122,16 @@ public protocol DeviceKeyManager: Sendable {
     /// - Throws: `SudoTelephonyError` if the export fails.
     func exportKeys() throws -> Data
 
+    /// Export the SDK's cryptographic keys to a key archive encrypted with a key
+    /// derived from `password`.
+    ///
+    /// Public keys are excluded to limit the archive size.
+    ///
+    /// - Parameter password: The password to protect the archive with. Must not be empty.
+    /// - Returns: The serialized, password-protected key archive.
+    /// - Throws: `SudoTelephonyError` if the export fails.
+    func exportKeys(password: String) throws -> Data
+
     /// Import cryptographic keys from a key archive produced by `exportKeys()`.
     ///
     /// The archive replaces the existing keys, including the user's symmetric key and the record of its ID. An
@@ -132,6 +142,19 @@ public protocol DeviceKeyManager: Sendable {
     /// - Throws: `SudoTelephonyError.keyArchiveNotImportable` if the archive contains keys that can't be imported;
     ///   another `SudoTelephonyError` if the archive is invalid or saving the keys fails.
     func importKeys(archiveData: Data) throws
+
+    /// Import cryptographic keys from a key archive produced by `exportKeys(password:)`.
+    ///
+    /// Behaves like `importKeys(archiveData:)` once the archive has been decrypted. An archive that can't be
+    /// decrypted is refused before anything is removed.
+    ///
+    /// - Parameters:
+    ///   - archiveData: The password-protected key archive to import.
+    ///   - password: The password the archive was exported with.
+    /// - Throws: `SudoTelephonyError.invalidKeyArchivePassword` if the archive can't be decrypted with `password`;
+    ///   `SudoTelephonyError.keyArchiveNotImportable` if it contains keys that can't be imported; another
+    ///   `SudoTelephonyError` if the archive is invalid, isn't password protected, or saving the keys fails.
+    func importKeys(archiveData: Data, password: String) throws
 
     // MARK: - Symmetric key
 

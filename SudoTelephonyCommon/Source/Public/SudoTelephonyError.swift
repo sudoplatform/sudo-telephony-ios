@@ -109,6 +109,11 @@ public enum SudoTelephonyError: Error, Equatable, LocalizedError, Sendable {
     /// unchanged. The associated value describes the keys that couldn't be imported.
     case keyArchiveNotImportable(_ cause: String?)
 
+    /// A password-protected key archive couldn't be decrypted, because the password is
+    /// wrong or the archive has been altered. Nothing was imported, and the keys already
+    /// on the device are kept.
+    case invalidKeyArchivePassword
+
     /// The service response was missing data the SDK required to build a result.
     case noResultError
 
@@ -164,6 +169,8 @@ public enum SudoTelephonyError: Error, Equatable, LocalizedError, Sendable {
             return "The phone number was released, but its key couldn't be removed from this device."
         case .keyArchiveNotImportable:
             return "The key backup contains keys this app can't import. No keys were changed."
+        case .invalidKeyArchivePassword:
+            return "The key backup couldn't be opened with that password."
         case .noResultError:
             return "The service response did not contain the expected data."
         case .internalError(let cause):

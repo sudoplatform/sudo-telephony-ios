@@ -45,7 +45,7 @@ let package = Package(
         .package(url: "https://github.com/sudoplatform/sudo-config-manager-ios", from: "6.0.1"),
         .package(url: "https://github.com/sudoplatform/sudo-user-ios", from: "19.0.0"),
         .package(url: "https://github.com/sudoplatform/sudo-logging-ios", from: "3.0.0"),
-        .package(url: "https://github.com/sudoplatform/sudo-key-manager-ios", from: "5.0.0"),
+        .package(url: "https://github.com/sudoplatform/sudo-key-manager-ios", from: "5.0.2"),
         .package(url: "https://github.com/sudoplatform/sudo-notification-ios", from: "6.0.0"),
         // Pinned to match the reference SDKs' resolved graph (sudo-privacy-interaction
         // v2.1). Newer Amplify / AWS-SDK / Apple releases transitively pull package

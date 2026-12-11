@@ -105,8 +105,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sudoplatform/sudo-key-manager-ios",
       "state" : {
-        "revision" : "9a83cbd94d7da43a1acf7acb4a7bde07079aebb2",
-        "version" : "5.0.0"
+        "revision" : "eafb6209b18d21b05b1090463785ccc237ada2e3",
+        "version" : "5.0.2"
       }
     },
     {

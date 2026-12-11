@@ -215,43 +215,19 @@ public final class DefaultDeviceKeyManager: DeviceKeyManager, @unchecked Sendabl
     }
 
     public func exportKeys() throws -> Data {
-        do {
-            let archive = SecureKeyArchiveImpl(keyManager: keyManager, zip: true)
-            // Exclude public keys to limit the archive size; they are re-derivable.
-            archive.excludedKeyTypes = [KeyType.publicKey.rawValue]
-            try archive.loadKeys()
-            return try archive.archive(nil)
-        } catch {
-            throw SudoTelephonyError.internalError("Exporting keys failed: \(error)")
-        }
+        try exportArchive(password: nil)
+    }
+
+    public func exportKeys(password: String) throws -> Data {
+        try exportArchive(password: password)
     }
 
     public func importKeys(archiveData: Data) throws {
-        // Read and check the archive before removing anything, so an archive that can't be imported leaves this
-        // device's keys in place.
-        let archive = try unarchive(archiveData)
-        guard !archive.keys.isEmpty else {
-            // For example, exported by a user with no provisioned numbers. There's nothing to restore.
-            logger.info("The key archive contains no keys, so nothing was imported")
-            return
-        }
-        try checkEveryKeyIsImportable(archive.keys)
+        try importArchive(archiveData, password: nil)
+    }
 
-        // Import replaces the singleton key pair's and the symmetric key's ID records along with every key. The
-        // singleton lock is taken first; nothing takes them in the other order.
-        try withSingletonLock {
-            try withSymmetricKeyLock {
-                do {
-                    try keyManager.removeAllKeys()
-                    try archive.saveKeys()
-                    try restoreSingletonPublicKey()
-                } catch let error as SudoTelephonyError {
-                    throw error
-                } catch {
-                    throw SudoTelephonyError.internalError("Importing keys failed: \(error)")
-                }
-            }
-        }
+    public func importKeys(archiveData: Data, password: String) throws {
+        try importArchive(archiveData, password: password)
     }
 
     // MARK: - DeviceKeyManager: symmetric key
@@ -345,18 +321,68 @@ public final class DefaultDeviceKeyManager: DeviceKeyManager, @unchecked Sendabl
 
     // MARK: - Private
 
-    /// The archive's keys, read without touching the key store.
-    private func unarchive(_ archiveData: Data) throws -> SecureKeyArchiveImpl {
+    /// Archives every key except public keys, encrypted with `password` if there is one.
+    private func exportArchive(password: String?) throws -> Data {
+        do {
+            let archive = SecureKeyArchiveImpl(keyManager: keyManager, zip: true)
+            // Exclude public keys to limit the archive size; they are re-derivable.
+            archive.excludedKeyTypes = [KeyType.publicKey.rawValue]
+            try archive.loadKeys()
+            return try archive.archive(password)
+        } catch {
+            throw SudoTelephonyError.internalError("Exporting keys failed: \(error)")
+        }
+    }
+
+
+    /// Replaces the device's keys with those in `archiveData`, decrypting it with `password` if there is one.
+    private func importArchive(_ archiveData: Data, password: String?) throws {
+        // Read and check the archive before removing anything, so an archive that can't be decrypted or imported
+        // leaves this device's keys in place.
+        let archive = try unarchive(archiveData, password: password)
+        guard !archive.keys.isEmpty else {
+            // For example, exported by a user with no provisioned numbers. There's nothing to restore.
+            logger.info("The key archive contains no keys, so nothing was imported")
+            return
+        }
+        try checkEveryKeyIsImportable(archive.keys)
+        // Import replaces the singleton key pair's and the symmetric key's ID records along with every key. The
+        // singleton lock is taken first; nothing takes them in the other order.
+        try withSingletonLock {
+            try withSymmetricKeyLock {
+                do {
+                    try keyManager.removeAllKeys()
+                    try archive.saveKeys()
+                    try restoreSingletonPublicKey()
+                } catch let error as SudoTelephonyError {
+                    throw error
+                } catch {
+                    throw SudoTelephonyError.internalError("Importing keys failed: \(error)")
+                }
+            }
+        }
+    }
+
+    /// The archive's keys, decrypted with `password` if there is one, read without touching the key store.
+    private func unarchive(_ archiveData: Data, password: String?) throws -> SecureKeyArchiveImpl {
         guard let archive = SecureKeyArchiveImpl(archiveData: archiveData, keyManager: keyManager, zip: true) else {
             throw SudoTelephonyError.internalError("Invalid key archive")
         }
         do {
-            try archive.unarchive(nil)
+            try archive.unarchive(password)
         } catch {
-            throw SudoTelephonyError.internalError("Importing keys failed: \(error)")
+            switch (error, password) {
+            case (SecureKeyArchiveError.fatalError, .some), (SecureKeyArchiveError.malformedKeySetData, .some):
+                // The archive is encrypted with AES-CBC, so a wrong password fails either the decryption's padding
+                // check or the decompression of what it produces.
+                throw SudoTelephonyError.invalidKeyArchivePassword
+            default:
+                throw SudoTelephonyError.internalError("Importing keys failed: \(error)")
+            }
         }
         return archive
     }
+
 
     /// Throws `keyArchiveNotImportable` if the key store would skip any of `keys`.
     ///

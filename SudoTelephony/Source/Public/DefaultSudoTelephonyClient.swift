@@ -311,12 +311,35 @@ public final class DefaultSudoTelephonyClient: SudoTelephonyClient {
         try deviceKeyManager.removeAllKeys()
     }
 
+    @available(*, deprecated, message: "The archive is not encrypted. Export a password-protected archive with exportKeys(password:) instead.")
     public func exportKeys() throws -> Data {
         try deviceKeyManager.exportKeys()
     }
 
+    public func exportKeys(password: String) throws -> Data {
+        guard !password.isEmpty else {
+            throw SudoTelephonyError.invalidArgument("The key archive password is empty")
+        }
+        return try deviceKeyManager.exportKeys(password: password)
+    }
+
+    @available(
+        *,
+        deprecated,
+        message: "The archive is not encrypted. Import a password-protected archive with importKeys(archiveData:password:) instead."
+    )
     public func importKeys(archiveData: Data) throws {
         try deviceKeyManager.importKeys(archiveData: archiveData)
+    }
+
+    public func importKeys(archiveData: Data, password: String) throws {
+        guard !archiveData.isEmpty else {
+            throw SudoTelephonyError.invalidArgument("The key archive is empty")
+        }
+        guard !password.isEmpty else {
+            throw SudoTelephonyError.invalidArgument("The key archive password is empty")
+        }
+        try deviceKeyManager.importKeys(archiveData: archiveData, password: password)
     }
 
     // MARK: - Helpers

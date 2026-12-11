@@ -110,7 +110,7 @@ public protocol SudoTelephonyClient: AnyObject {
     /// Each number is sealed with the user's symmetric key so that
     /// `listBlockedPhoneNumbers(withInput:)` can show it. The first block on a device that
     /// has no symmetric key creates one, which changes the device's key material, so back
-    /// the keys up again with `exportKeys()`.
+    /// the keys up again with `exportKeys(password:)`.
     ///
     /// - Parameter input: The numbers to block, and optionally the phone number to block
     ///   them for.
@@ -194,7 +194,7 @@ public protocol SudoTelephonyClient: AnyObject {
     /// aren't signed in, so an app can launch without waiting to sign in first.
     ///
     /// When set, every operation except subscriptions and the on-device key
-    /// operations (`reset()`, `exportKeys()`, `importKeys(archiveData:)`) first checks
+    /// operations (`reset()`, `exportKeys`, `importKeys`) first checks
     /// whether the user is signed in, and if not calls the delegate's `signIn()`. If
     /// `signIn()` throws, the error is passed to the caller and the operation doesn't
     /// run.
@@ -212,7 +212,7 @@ public protocol SudoTelephonyClient: AnyObject {
     /// fails with `SudoTelephonyError.singletonKeyPairNotFound` without it.
     ///
     /// The result says whether the key had to be created. If it was, the device's key
-    /// material has changed, so back the keys up again with `exportKeys()`. If the
+    /// material has changed, so back the keys up again with `exportKeys(password:)`. If the
     /// user already has phone numbers, a new key also means this device doesn't have
     /// the one they're sealed to (for example a second device, or one whose keys were
     /// removed), so import the user's key backup with `importKeys(archiveData:)`.
@@ -251,7 +251,23 @@ public protocol SudoTelephonyClient: AnyObject {
     ///
     /// - Returns: The serialized key archive.
     /// - Throws: `SudoTelephonyError` if the export fails.
+    @available(*, deprecated, message: "The archive is not encrypted. Export a password-protected archive with exportKeys(password:) instead.")
     func exportKeys() throws -> Data
+
+    /// Export the SDK's cryptographic keys to a key archive encrypted with a key
+    /// derived from `password`.
+    ///
+    /// Use this to move a user's message-sealing keys to another device or to back
+    /// them up before a reinstall, so retained sealed messages remain readable. The
+    /// archive can only be imported with `password`. Its strength depends on the
+    /// password, so use a strong one and keep it apart from the archive.
+    ///
+    /// - Parameter password: The password to protect the archive with.
+    /// - Returns: The serialized, password-protected key archive, to be imported with
+    ///   `importKeys(archiveData:password:)` and the same password.
+    /// - Throws: `SudoTelephonyError.invalidArgument` if `password` is empty; otherwise
+    ///   `SudoTelephonyError` if the export fails.
+    func exportKeys(password: String) throws -> Data
 
     /// Import cryptographic keys from an archive produced by `exportKeys()`.
     ///
@@ -271,5 +287,35 @@ public protocol SudoTelephonyClient: AnyObject {
     ///   - Another `SudoTelephonyError` if the archive is invalid, with the existing keys unchanged, or if saving the
     ///     keys fails. Saving happens after the existing keys are removed, so in that case restore them from the
     ///     app's own copy, such as an archive exported before the import.
+    @available(
+        *,
+        deprecated,
+        message: "The archive is not encrypted. Import a password-protected archive with importKeys(archiveData:password:) instead."
+    )
     func importKeys(archiveData: Data) throws
+
+    /// Import cryptographic keys from an archive produced by `exportKeys(password:)`.
+    ///
+    /// The archive replaces the on-device keys. It's decrypted with `password`, read and checked first, so an
+    /// archive that can't be decrypted, is invalid, or that this client can't import leaves the existing keys in
+    /// place. An archive with no keys imports nothing and leaves the existing keys in place.
+    ///
+    /// The archive's keys must be in this client's key namespace (`keyNamespace` when the client was created).
+    ///
+    /// The imported keys include the user's symmetric key that seals blocked numbers, so
+    /// `listBlockedPhoneNumbers(withInput:)` can unseal blocks made on the exporting device.
+    ///
+    /// - Parameters:
+    ///   - archiveData: The password-protected key archive to import.
+    ///   - password: The password the archive was exported with.
+    /// - Throws:
+    ///   - `SudoTelephonyError.invalidArgument` if `archiveData` or `password` is empty.
+    ///   - `SudoTelephonyError.invalidKeyArchivePassword` if the archive can't be decrypted with `password`, because
+    ///     the password is wrong or the archive has been altered. The existing keys are unchanged.
+    ///   - `SudoTelephonyError.keyArchiveNotImportable` if the archive contains keys this client can't import, for
+    ///     example keys exported under a different key namespace. The existing keys are unchanged.
+    ///   - Another `SudoTelephonyError` if the archive is invalid or isn't password protected, with the existing keys
+    ///     unchanged, or if saving the keys fails. Saving happens after the existing keys are removed, so in that
+    ///     case restore them from the app's own copy, such as an archive exported before the import.
+    func importKeys(archiveData: Data, password: String) throws
 }
