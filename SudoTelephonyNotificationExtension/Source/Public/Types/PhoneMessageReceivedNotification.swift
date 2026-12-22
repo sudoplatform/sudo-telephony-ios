@@ -91,3 +91,15 @@ public struct PhoneMessageReceivedNotification: SudoNotification, Equatable {
         self.sudoId = sudoId
     }
 }
+
+extension PhoneMessageReceivedNotification: CustomStringConvertible, CustomDebugStringConvertible {
+    /// Describes the notification with `remotePhoneNumber` and `bodyPreview` redacted, so it can be logged.
+    public var description: String {
+        Redaction.describe(self, redacting: "remotePhoneNumber", "bodyPreview")
+    }
+
+    /// The same as `description`, so debug output redacts the same values.
+    public var debugDescription: String {
+        description
+    }
+}

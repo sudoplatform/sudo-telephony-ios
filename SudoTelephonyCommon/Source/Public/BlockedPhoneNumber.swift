@@ -68,6 +68,18 @@ public struct BlockedPhoneNumber: Equatable, Sendable {
     }
 }
 
+extension BlockedPhoneNumber: CustomStringConvertible, CustomDebugStringConvertible {
+    /// Describes the block with `phoneNumber` redacted, so it can be logged.
+    public var description: String {
+        Redaction.describe(self, redacting: "phoneNumber")
+    }
+
+    /// The same as `description`, so debug output redacts the same values.
+    public var debugDescription: String {
+        description
+    }
+}
+
 /// A block whose blocked number couldn't be unsealed, for example because this device
 /// doesn't hold the user's symmetric key that sealed it.
 ///

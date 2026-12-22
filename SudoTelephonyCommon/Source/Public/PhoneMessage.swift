@@ -171,6 +171,18 @@ public struct PhoneMessage: Equatable, Sendable {
     }
 }
 
+extension PhoneMessage: CustomStringConvertible, CustomDebugStringConvertible {
+    /// Describes the message with `remotePhoneNumber` and `body` redacted, so it can be logged.
+    public var description: String {
+        Redaction.describe(self, redacting: "remotePhoneNumber", "body")
+    }
+
+    /// The same as `description`, so debug output redacts the same values.
+    public var debugDescription: String {
+        description
+    }
+}
+
 /// A message whose sealed content couldn't be unsealed, for example because this
 /// device doesn't have the key it was sealed to. It has everything about the
 /// message except the sender and text.
